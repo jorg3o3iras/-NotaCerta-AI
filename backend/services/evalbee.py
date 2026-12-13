@@ -70,6 +70,9 @@ def gerar_mapa_template_padrao(total_questoes, alternativas, num_colunas):
     QUESTOES_PADDING = 5.0
     QUESTOES_INNER_TOP = QUESTOES_TOP + QUESTOES_PADDING
     QUESTOES_INNER_HEIGHT = QUESTOES_HEIGHT - 2 * QUESTOES_PADDING
+    if total_questoes > 32:      # evita bolha em cima do marcador inferior
+        QUESTOES_INNER_HEIGHT -= 5.0
+
     if total_questoes <= 12:
         num_colunas = 1
         q_por_coluna = total_questoes
@@ -347,7 +350,7 @@ def detectar_marcadores_fiduciais_v4(gray):
             x, y, bw, bh = cv2.boundingRect(c)
             mask = np.zeros((bh, bw), np.uint8)
             cv2.drawContours(mask, [c - (x, y)], -1, 255, -1)
-            if cv2.mean(binaria[y:y + bh, x:x + bw], mask=mask)[0] < 220:  # precisa ser cheio
+            if cv2.mean(binaria[y:y + bh, x:x + bw], mask=mask)[0] < 185:  # quadrado preto; aceita o furo branco central (~80% preto)
                 continue
             mo = cv2.moments(c)
             p = (mo['m10'] / mo['m00'], mo['m01'] / mo['m00'])
@@ -364,6 +367,9 @@ def detectar_marcadores_fiduciais_v4(gray):
             continue
         areas = [c[1] for c in comb]
         if max(areas) / min(areas) > 2.0:
+            continue
+        (x1, y1), (x2, y2), (x3, y3), (x4, y4) = pts   # tl, tr, bl, br
+        if not (x1 < x2 and x3 < x4 and y1 < y3 and y2 < y4):   # não deixa trocar cantos
             continue
         tl, tr, bl, br = (np.array(p) for p in pts)
         larg = (np.linalg.norm(tr - tl) + np.linalg.norm(br - bl)) / 2
